@@ -256,26 +256,27 @@ function playCurrentStep(prevStep) {
 function sendNoteOn(pitch, velocity) {
     pitch = clamp(pitch, 0, 127);
     velocity = clamp(velocity, 1, 127);
-    outlet(0, 0x90 + midiChannel, pitch, velocity);
+    outlet(0, "noteon", pitch, velocity, midiChannel + 1);
     activeNotes.push({ pitch: pitch, channel: midiChannel });
 }
 
 function sendNoteOff(pitch) {
-    outlet(0, 0x80 + midiChannel, clamp(pitch, 0, 127), 0);
+    outlet(0, "noteoff", clamp(pitch, 0, 127), 0, midiChannel + 1);
 }
 
 function sendNoteOffDirect(pitch, ch) {
-    outlet(0, 0x80 + ch, clamp(pitch, 0, 127), 0);
+    outlet(0, "noteoff", clamp(pitch, 0, 127), 0, ch + 1);
 }
 
 function sendCC(ccNum, value) {
-    outlet(0, 0xB0 + midiChannel, clamp(ccNum, 0, 127), clamp(value, 0, 127));
+    // ctlout expects: value, cc number, channel
+    outlet(0, "ctlout", clamp(value, 0, 127), clamp(ccNum, 0, 127), midiChannel + 1);
 }
 
 function allNotesOff() {
     for (var i = 0; i < activeNotes.length; i++) {
         var n = activeNotes[i];
-        outlet(0, 0x80 + n.channel, n.pitch, 0);
+        outlet(0, "noteoff", n.pitch, 0, n.channel + 1);
     }
     activeNotes = [];
 }

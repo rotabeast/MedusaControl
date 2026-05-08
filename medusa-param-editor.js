@@ -88,7 +88,8 @@ function ccDirect(ccNum, value) {
 }
 
 function sendCC(ccNum, value) {
-    outlet(0, 0xB0 + midiChannel, ccNum, value);
+    // ctlout expects: value, cc number, channel
+    outlet(0, "ctlout", value, ccNum, midiChannel + 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -180,12 +181,33 @@ function getCategory(cat) {
 function noteOn(pitch, velocity) {
     pitch = clamp(pitch, 0, 127);
     velocity = clamp(velocity, 1, 127);
-    outlet(0, 0x90 + midiChannel, pitch, velocity);
+    outlet(0, "noteon", pitch, velocity, midiChannel + 1);
 }
 
 function noteOff(pitch) {
     pitch = clamp(pitch, 0, 127);
-    outlet(0, 0x80 + midiChannel, pitch, 0);
+    outlet(0, "noteoff", pitch, 0, midiChannel + 1);
+}
+
+// ---------------------------------------------------------------------------
+// Aftertouch (Channel Pressure) — drives Medusa Z axis
+// ---------------------------------------------------------------------------
+
+function aftertouch(value) {
+    value = clamp(value, 0, 127);
+    outlet(0, "touch", value, midiChannel + 1);
+    outlet(2, "aftertouch", value);
+}
+
+// ---------------------------------------------------------------------------
+// Pitch Bend — standard 14-bit pitch bend
+// ---------------------------------------------------------------------------
+
+function pitchbend(value) {
+    // value: 0-16383, center = 8192
+    value = Math.max(0, Math.min(16383, Math.floor(value)));
+    outlet(0, "bend", value, midiChannel + 1);
+    outlet(2, "pitchbend", value);
 }
 
 // ---------------------------------------------------------------------------
@@ -208,6 +230,8 @@ function anything() {
         case "getCategory":     getCategory(args[0]); break;
         case "noteOn":          noteOn(args[0], args[1]); break;
         case "noteOff":         noteOff(args[0]); break;
+        case "aftertouch":      aftertouch(args[0]); break;
+        case "pitchbend":       pitchbend(args[0]); break;
         case "sendAll":         sendAll(); break;
         default:
             post("medusa-param-editor: unknown message '" + msg + "'\n");
